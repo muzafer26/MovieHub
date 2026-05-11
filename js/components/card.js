@@ -1,5 +1,6 @@
-import { imgUrl } from '../api/tmdb.js';
+import { imgUrl, getWatchProviders } from '../api/tmdb.js';
 import { isInWatchlist, addToWatchlist, removeFromWatchlist } from '../store/watchlist.js';
+import { getCountry } from '../store/preferences.js';
 
 export function createCard(item) {
   const type = item.media_type || (item.name ? 'tv' : 'movie');
@@ -38,6 +39,7 @@ export function createCard(item) {
       <span>${year}</span>
       <span class="badge" style="background: rgba(255,255,255,0.2)">${type === 'tv' ? 'TV' : 'MOVIE'}</span>
     </div>
+    <div class="card-providers" style="display: flex; gap: 4px; margin-bottom: var(--spacing-sm); flex-wrap: wrap;"></div>
     <div class="card-actions">
       <div class="rating-circle ${ratingClass}">
         ${rating}
@@ -47,6 +49,28 @@ export function createCard(item) {
       </button>
     </div>
   `;
+
+  const providersContainer = overlay.querySelector('.card-providers');
+  
+  // Fetch providers async
+  getWatchProviders(type, id).then(data => {
+    const country = getCountry();
+    if (data && data.results && data.results[country]) {
+      const providers = data.results[country];
+      // Collect flatrate (streaming) providers
+      if (providers.flatrate) {
+        const toShow = providers.flatrate.slice(0, 3); // show max 3 on card
+        let html = '';
+        toShow.forEach(p => {
+          html += `<img src="${imgUrl(p.logo_path, 'w45')}" alt="${p.provider_name}" title="${p.provider_name}" style="width: 20px; height: 20px; border-radius: 4px; object-fit: cover;">`;
+        });
+        if (providers.flatrate.length > 3) {
+          html += `<span style="font-size: 10px; color: var(--color-text-secondary); display: flex; align-items: center;">+${providers.flatrate.length - 3}</span>`;
+        }
+        providersContainer.innerHTML = html;
+      }
+    }
+  }).catch(err => console.error(err));
 
   // Prevent routing when clicking watchlist button
   const watchlistBtn = overlay.querySelector('.watchlist-btn');

@@ -1,6 +1,6 @@
-import { getDetail, imgUrl } from '../api/tmdb.js';
-import { getStreamingAvailability } from '../api/streaming.js';
+import { getDetail, imgUrl, getWatchProviders } from '../api/tmdb.js';
 import { createTrailerModal } from '../components/modal.js';
+import { getCountry } from '../store/preferences.js';
 
 export async function render(type) {
   const container = document.createElement('div');
@@ -61,36 +61,31 @@ export async function render(type) {
     hero.appendChild(content);
     container.appendChild(hero);
 
-    // Fetch and render Streaming badges
+    // Fetch and render Streaming badges via TMDB
     const badgesContainer = content.querySelector('#streaming-badges');
-    getStreamingAvailability(id, type).then(streamData => {
-      if (streamData && streamData.streamingOptions && streamData.streamingOptions.in) {
-        const options = streamData.streamingOptions.in;
-        if (options.length > 0) {
-          // Remove duplicates based on service.id
-          const uniqueServices = new Map();
-          options.forEach(opt => {
-            if (!uniqueServices.has(opt.service.id)) {
-              uniqueServices.set(opt.service.id, opt);
-            }
-          });
-          
+    getWatchProviders(type, id).then(providerData => {
+      const country = getCountry();
+      if (providerData && providerData.results && providerData.results[country]) {
+        const providers = providerData.results[country];
+        if (providers.flatrate && providers.flatrate.length > 0) {
           let badgesHTML = '';
-          uniqueServices.forEach(opt => {
-            const service = opt.service;
+          providers.flatrate.forEach(p => {
             badgesHTML += `
-              <a href="${opt.link}" target="_blank" title="Watch on ${service.name}" style="display: inline-block; background: var(--color-bg-secondary); padding: 4px 12px; border-radius: var(--border-radius-pill); font-size: var(--text-xs); font-weight: 600; text-decoration: none; color: white; border: 1px solid var(--color-border); transition: border-color 0.2s;">
-                <img src="${service.imageSet.lightThemeImage}" alt="${service.name}" style="height: 16px; display: inline-block; vertical-align: middle; margin-right: 4px;">
-                ${service.name}
-              </a>
+              <div title="Watch on ${p.provider_name}" style="display: inline-flex; align-items: center; background: var(--color-bg-secondary); padding: 4px 12px 4px 4px; border-radius: var(--border-radius-pill); font-size: var(--text-xs); font-weight: 600; color: white; border: 1px solid var(--color-border);">
+                <img src="${imgUrl(p.logo_path, 'w45')}" alt="${p.provider_name}" style="height: 20px; width: 20px; border-radius: 50%; object-fit: cover; margin-right: 6px;">
+                ${p.provider_name}
+              </div>
             `;
           });
           badgesContainer.innerHTML = `<span style="font-size: var(--text-sm); color: var(--color-text-secondary); margin-right: 8px; align-self: center;">Available on: </span>` + badgesHTML;
         } else {
           badgesContainer.innerHTML = `<span style="font-size: var(--text-xs); color: var(--color-text-muted);">Not available for streaming in your region.</span>`;
         }
+      } else {
+        badgesContainer.innerHTML = `<span style="font-size: var(--text-xs); color: var(--color-text-muted);">Streaming info not found for your region.</span>`;
       }
-    });
+    }).catch(err => console.error(err));
+
 
     // Cast section
     if (data.credits && data.credits.cast && data.credits.cast.length > 0) {

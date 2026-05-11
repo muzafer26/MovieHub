@@ -38,5 +38,6 @@ export const getDetail    = (type, id) => tmdb(`/${type}/${id}`, { append_to_res
 export const discover     = (type, filters) => tmdb(`/discover/${type}`, filters);
 export const search       = (query) => tmdb('/search/multi', { query });
 export const getGenres    = (type) => tmdb(`/genre/${type}/list`);
+export const getWatchProviders = (type, id) => tmdb(`/${type}/${id}/watch/providers`);
 
 export const imgUrl = (path, size='w500') => path ? `${IMG}${size}${path}` : '';
